@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Una Pregunta Especial</title>
+   <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="background-canvas"></canvas>
+
+    <!-- Controles de audio -->
+<div class="audio-controls">
+    <div class="audio-info" id="audio-info">🎵 Música romántica</div>
+    <button class="audio-btn" id="playBtn" onclick="toggleMusic()" title="Reproducir música">
+        🔊
+    </button>
+</div>
+    
+    <div class="hearts-rain" id="hearts-rain"></div>
+    
+    <div class="container">
+        <div class="question-card">
+            <h1 class="question">
+                <span class="name">Nifda</span>,<br>
+                ¿Quieres ser mi novia?
+            </h1>
+            
+            <div class="buttons-container">
+                <button class="btn btn-yes" onclick="acceptProposal()">¡Sí! 💕</button>
+                <button class="btn btn-no" id="noBtn" onclick="moveNoButton()">No</button>
+            </div>
+            
+            <div class="success-message" id="success-message">
+                <h2>Sabia que dirias que si</h2>
+                <p>Hola chiquibaby🥰💖, Terroncito de melon🍈💕, Cuchurrumin🐻💞, Kinky ring king kinng💖🎶 pun pu run pum pun🎵✨,
+                     me encanta verte todos los dias🥹❤️, especialmente cuando no te das cuenta🙈💕,
+                    me pierdo intensamente al ver tus ojos👀💖✨, quisiera ser brujo🧙‍♂️🔮 y hacerte un hechiso✨💫 para que puedas ser siempre
+                    la dueña de mi corzaon❤️🔐💘, nunca dejare de quererte🥰🌹 y espero que tu nuca me mientas🤞💖 por que yo nunca te voy a mentir🤍✨
+                    espero que podamos formar una hermosa pareja👩‍❤️‍👨💞, contigo, mi laptop💻😂 y yo🥹❤️ gracias por ser mi chava, la tuerca de mi tornilo🔩💖
+                    el glaseado de mi dona🍩✨, el betun de mi bizcocho🎂💝, con amor tu novio💖💌
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Variables globales
+        let scene, camera, renderer, hearts = [];
+        let noButtonClickCount = 0;
+        let backgroundMusic = null;
+        let isMusicPlaying = false;
+
+        // Función para inicializar audio (llamar en window.onload)
+        function initAudio() {
+    backgroundMusic = new Audio('agua.mp3');
+    backgroundMusic.loop = true;
+    backgroundMusic.volume = 0.4;
+}
+
+// Nueva función: reproduce música en la primera interacción del usuario
+function startMusicOnFirstInteraction() {
+    if (!isMusicPlaying && backgroundMusic) {
+        backgroundMusic.play().then(() => {
+            isMusicPlaying = true;
+            const playBtn = document.getElementById('playBtn');
+            const audioInfo = document.getElementById('audio-info');
+            playBtn.innerHTML = '🔇';
+            playBtn.title = 'Pausar música';
+            audioInfo.textContent = '🎵 Reproduciendo...';
+            audioInfo.style.background = 'rgba(76, 175, 80, 0.8)';
+        }).catch(error => {
+            console.log('Error al reproducir música:', error);
+        });
+    }
+}
+        // Función para alternar la música
+        function toggleMusic() {
+            const playBtn = document.getElementById('playBtn');
+            const audioInfo = document.getElementById('audio-info');
+            
+            if (!isMusicPlaying) {
+                backgroundMusic.play().then(() => {
+                    isMusicPlaying = true;
+                    playBtn.innerHTML = '🔇';
+                    playBtn.title = 'Pausar música';
+                    audioInfo.textContent = '🎵 Reproduciendo...';
+                    audioInfo.style.background = 'rgba(76, 175, 80, 0.8)';
+                }).catch(error => {
+                    console.log('Error al reproducir música:', error);
+                });
+            } else {
+                backgroundMusic.pause();
+                isMusicPlaying = false;
+                playBtn.innerHTML = '🔊';
+                playBtn.title = 'Reproducir música';
+                audioInfo.textContent = '🎵 Música pausada';
+                audioInfo.style.background = 'rgba(0, 0, 0, 0.7)';
+            }
+        }
+        // Función para optimizar Three.js en móviles
+        function initThreeJS() {
+            const canvas = document.getElementById('background-canvas');
+            
+            // Detectar si es móvil
+            const isMobile = window.innerWidth <= 768;
+            
+            // Escena
+            scene = new THREE.Scene();
+            
+            // Cámara
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 10;
+            
+            // Renderer con configuración optimizada para móviles
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: canvas, 
+                alpha: true,
+                antialias: !isMobile, // Desactivar antialiasing en móviles
+                powerPreference: isMobile ? "low-power" : "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            
+            // Reducir pixelRatio en móviles para mejor rendimiento
+            if (isMobile) {
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            }
+            
+            // Crear corazones 3D
+            createHearts();
+            
+            // Iniciar animación
+            animate();
+            
+            // Manejar redimensionamiento
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function createHearts() {
+            // Crear geometría de corazón
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo(5, 5);
+            heartShape.bezierCurveTo(5, 5, 4, 0, 0, 0);
+            heartShape.bezierCurveTo(-6, 0, -6, 7, -6, 7);
+            heartShape.bezierCurveTo(-6, 11, -3, 15.4, 5, 19);
+            heartShape.bezierCurveTo(13, 15.4, 16, 11, 16, 7);
+            heartShape.bezierCurveTo(16, 7, 16, 0, 10, 0);
+            heartShape.bezierCurveTo(7, 0, 5, 5, 5, 5);
+
+            const heartGeometry = new THREE.ShapeGeometry(heartShape);
+            
+            // Crear múltiples corazones con diferentes colores y posiciones
+            const colors = [0xff69b4, 0xff1493, 0xda70d6, 0xba55d3, 0x9370db];
+            
+            // Reducir número de corazones en móviles para mejor rendimiento
+            const isMobile = window.innerWidth <= 768;
+            const heartCount = isMobile ? 25 : 50;
+            
+            for (let i = 0; i < heartCount; i++) {
+                const heartMaterial = new THREE.MeshBasicMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    transparent: true,
+                    opacity: Math.random() * 0.8 + 0.2
+                });
+                
+                const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+                
+                // Posición aleatoria ajustada para móviles
+                const spread = isMobile ? 25 : 40;
+                heart.position.x = (Math.random() - 0.5) * spread;
+                heart.position.y = Math.random() * 30 + 10;
+                heart.position.z = (Math.random() - 0.5) * (isMobile ? 10 : 20);
+                
+                // Escala aleatoria
+                const baseScale = isMobile ? 0.015 : 0.02;
+                const scale = Math.random() * baseScale + 0.01;
+                heart.scale.set(scale, scale, scale);
+                
+                // Rotación aleatoria
+                heart.rotation.z = Math.random() * Math.PI * 2;
+                
+                // Propiedades de animación personalizadas
+                heart.userData = {
+                    speed: Math.random() * 0.02 + 0.01,
+                    rotationSpeed: Math.random() * 0.02 + 0.01,
+                    floatAmplitude: Math.random() * 2 + 1,
+                    floatSpeed: Math.random() * 0.02 + 0.01
+                };
+                
+                hearts.push(heart);
+                scene.add(heart);
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Animar corazones
+            hearts.forEach((heart, index) => {
+                // Movimiento hacia abajo
+                heart.position.y -= heart.userData.speed;
+                
+                // Rotación
+                heart.rotation.z += heart.userData.rotationSpeed;
+                
+                // Movimiento flotante horizontal
+                heart.position.x += Math.sin(Date.now() * heart.userData.floatSpeed + index) * 0.01;
+                
+                // Reiniciar posición cuando sale de la pantalla
+                if (heart.position.y < -15) {
+                    heart.position.y = 15;
+                    heart.position.x = (Math.random() - 0.5) * 40;
+                }
+                
+                // Efecto de parpadeo
+                heart.material.opacity = 0.3 + Math.sin(Date.now() * 0.002 + index) * 0.3;
+            });
+            
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Función para mover el botón "No"
+        function moveNoButton() {
+            const noBtn = document.getElementById('noBtn');
+            
+            noButtonClickCount++;
+            
+            // Mensajes que cambian cada vez que se presiona "No" - bucle infinito
+            const messages = [
+                "¿Estás segura? 🥺",
+                "Piénsalo mejor... 💕",
+                "¡Vamos, di que sí! 🌟",
+                "¡No seas así! 😊",
+                "¡Una oportunidad! ✨",
+                "¿En serio? 😢",
+                "¡Por favor! 🙏",
+                "¡Di que sí! 💖",
+                "¿No me quieres? 😭",
+                "¡Inténtalo! 🎯"
+            ];
+            
+            // Usar módulo para hacer bucle infinito con los mensajes
+            const messageIndex = (noButtonClickCount - 1) % messages.length;
+            noBtn.textContent = messages[messageIndex];
+            
+            // Detectar si es móvil
+            const isMobile = window.innerWidth <= 768;
+            
+            // Obtener dimensiones de la ventana para calcular posiciones seguras
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            if (isMobile) {
+                // Posiciones para móvil (mantener las mismas que funcionan bien)
+                const mobilePositions = [
+                    { x: 20, y: 120 },
+                    { x: 180, y: 120 },
+                    { x: 100, y: 120 },
+                    { x: 20, y: 250 },
+                    { x: 180, y: 250 },
+                    { x: 100, y: 250 },
+                    { x: 20, y: 380 },
+                    { x: 180, y: 380 }
+                                    ];
+                
+                const positionIndex = noButtonClickCount % mobilePositions.length;
+                const selectedPosition = mobilePositions[positionIndex];
+                
+                noBtn.style.position = 'fixed';
+                noBtn.style.left = selectedPosition.x + 'px';
+                noBtn.style.top = selectedPosition.y + 'px';
+                noBtn.style.zIndex = '20';
+                
+                // Estilos para móvil
+                noBtn.style.width = 'auto';
+                noBtn.style.minWidth = '140px';
+                noBtn.style.maxWidth = '200px';
+                noBtn.style.fontSize = '0.9rem';
+                noBtn.style.padding = '12px 18px';
+                
+            } else {
+                // Posiciones mejoradas para PC - se mantienen más cerca del centro
+                // Calculamos un área segura basada en el tamaño de la ventana
+                const centerX = windowWidth / 2;
+                const centerY = windowHeight / 2;
+                const safeMargin = 200; // Margen desde los bordes
+                
+                // Definir posiciones relativas al centro de la pantalla
+                const desktopPositions = [
+                    { x: centerX - 100, y: centerY - 50 },  // Arriba izquierda del centro
+                    { x: centerX - 1000, y: centerY  - 300 },  // Arriba derecha del centro
+                    { x: centerX - 2000, y: centerY - 50 },   // Izquierda del centro
+                    { x: centerX - 500, y: centerY - 50 },   // Derecha del centro
+                    { x: centerX - 1500, y: centerY - 100 },  // Arriba del centro
+                    { x: centerX - 1000, y: centerY + 100 },   // Abajo derecha del centro
+                    { x: centerX - 5000, y: centerY + 50 },   // Abajo izquierda del centro
+                    { x: centerX - 1030, y: centerY + 50 },  // Abajo derecha lejana
+                     // Cerca del centro
+                ];
+                
+                const positionIndex = noButtonClickCount % desktopPositions.length;
+                let selectedPosition = desktopPositions[positionIndex];
+                
+                // Asegurar que la posición esté dentro de los límites seguros
+                const buttonWidth = 200; // Ancho estimado del botón
+                const buttonHeight = 60;  // Alto estimado del botón
+                
+                // Ajustar posición si se sale de los límites
+                selectedPosition.x = Math.max(safeMargin, Math.min(selectedPosition.x, windowWidth - safeMargin - buttonWidth));
+                selectedPosition.y = Math.max(100, Math.min(selectedPosition.y, windowHeight - 100 - buttonHeight));
+                
+                noBtn.style.position = 'fixed';
+                noBtn.style.left = selectedPosition.x + 'px';
+                noBtn.style.top = selectedPosition.y + 'px';
+                noBtn.style.zIndex = '20';
+                
+                // Estilos para PC
+                noBtn.style.width = 'auto';
+                noBtn.style.minWidth = '160px';
+                noBtn.style.maxWidth = '250px';
+                noBtn.style.fontSize = '1rem';
+                noBtn.style.padding = '12px 20px';
+                
+                // Debug info mejorado
+                console.log(`Desktop - Click ${noButtonClickCount}: Centro(${centerX}, ${centerY}), Posición(${selectedPosition.x}, ${selectedPosition.y}), Ventana(${windowWidth}x${windowHeight})`);
+            }
+            
+            // Propiedades comunes para mostrar texto completo
+            noBtn.style.height = 'auto';
+            noBtn.style.minHeight = isMobile ? '45px' : '50px';
+            noBtn.style.whiteSpace = 'nowrap';
+            noBtn.style.overflow = 'visible';
+            noBtn.style.textOverflow = 'clip';
+            noBtn.style.boxSizing = 'border-box';
+            noBtn.style.display = 'inline-flex';
+            noBtn.style.alignItems = 'center';
+            noBtn.style.justifyContent = 'center';
+            noBtn.style.textAlign = 'center';
+            noBtn.style.lineHeight = '1.2';
+            
+            // Efecto de temblor
+            noBtn.style.animation = 'shake 0.5s ease-in-out';
+            
+            // Escalado más conservador
+            const minScale = 0.9;
+            const scaleReduction = Math.min(noButtonClickCount * 0.01, 0.1);
+            const newScale = Math.max(minScale, 1 - scaleReduction);
+            noBtn.style.transform = `scale(${newScale})`;
+            
+            // Cambiar colores después de muchos clics
+            if (noButtonClickCount > 15) {
+                const colors = ['#ff6b9d', '#c44569', '#786fa6', '#f8b500', '#e55039'];
+                const colorIndex = (noButtonClickCount - 16) % colors.length;
+                noBtn.style.background = `linear-gradient(45deg, ${colors[colorIndex]}, ${colors[(colorIndex + 1) % colors.length]})`;
+            }
+            
+            // Efecto especial cada 15 clics
+           /* if (noButtonClickCount % 15 === 0) {
+                noBtn.style.animation = 'bounce 1s ease-in-out';
+                
+                setTimeout(() => {
+                    if (isMobile) {
+                        alert(`¡${noButtonClickCount} intentos y completaste ${Math.floor(noButtonClickCount / 15)} ciclo(s)! 😄 ¿Aún no te rindes? 💪`);
+                    }
+                }, 500);
+            }*/
+        }
+
+        // Función para aceptar la propuesta
+        function acceptProposal() {
+            const successMessage = document.getElementById('success-message');
+            const noBtn = document.getElementById('noBtn');
+            
+            // Mostrar mensaje de éxito
+            successMessage.style.display = 'block';
+            
+            // Ocultar botón "No"
+            noBtn.style.display = 'none';
+            
+            // Cambiar el botón "Sí" 
+            const yesBtn = document.querySelector('.btn-yes');
+            yesBtn.textContent = '¡Gracias! 💖';
+            yesBtn.style.background = 'linear-gradient(45deg, #ff6b9d, #c44569)';
+            yesBtn.style.padding = "6px 12px";
+            yesBtn.style.fontSize = "7px";
+            // Crear lluvia de corazones
+            createHeartsRain();
+            
+            // Cambiar colores de los corazones 3D a más vibrantes
+            hearts.forEach(heart => {
+                heart.material.color.setHex(0xff1493);
+                heart.userData.speed *= 2; // Hacerlos caer más rápido
+            });
+            // Agregar al final de la función acceptProposal()
+            // if (!isMusicPlaying) {
+            //     setTimeout(() => {
+            //         toggleMusic();
+            //     }, 1000);
+            // }
+        }
+
+        // Función para crear lluvia de corazones 2D adicional
+        function createHeartsRain() {
+            const heartsRain = document.getElementById('hearts-rain');
+            
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.classList.add('heart');
+                    heart.innerHTML = '💖';
+                    heart.style.left = Math.random() * 100 + '%';
+                    heart.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    heart.style.animationDelay = (Math.random() * 2) + 's';
+                    
+                    heartsRain.appendChild(heart);
+                    
+                    // Remover el corazón después de la animación
+                    setTimeout(() => {
+                        if (heart.parentNode) {
+                            heart.parentNode.removeChild(heart);
+                        }
+                    }, 5000);
+                }, i * 100);
+            }
+        }
+
+        // Agregar estilo de shake y bounce
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0) scale(var(--scale, 1)); }
+                25% { transform: translateX(-5px) scale(var(--scale, 1)); }
+                75% { transform: translateX(5px) scale(var(--scale, 1)); }
+            }
+            
+            @keyframes bounce {
+                0%, 20%, 50%, 80%, 100% { transform: translateY(0) scale(var(--scale, 1)); }
+                40% { transform: translateY(-10px) scale(var(--scale, 1)); }
+                60% { transform: translateY(-5px) scale(var(--scale, 1)); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Inicializar cuando la página cargue
+        window.addEventListener('load', () => {
+    initThreeJS();
+    initAudio();
+    
+    // Reproducir música apenas el usuario toque/haga click en cualquier parte
+    document.addEventListener('click', startMusicOnFirstInteraction, { once: true });
+    document.addEventListener('touchstart', startMusicOnFirstInteraction, { once: true });
+});
+    </script>
+</body>
+</html>
