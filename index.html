@@ -51,29 +51,52 @@
         let noButtonClickCount = 0;
         let backgroundMusic = null;
         let isMusicPlaying = false;
+        let musicReady = false;
 
         // Función para inicializar audio (llamar en window.onload)
-        function initAudio() {
-    backgroundMusic = new Audio('agua.mp3');
+   
+function initAudio() {
+    backgroundMusic = new Audio();
+    backgroundMusic.src = 'agua.mp3';
     backgroundMusic.loop = true;
     backgroundMusic.volume = 0.4;
+    backgroundMusic.preload = 'auto'; // fuerza precarga
+
+    // Cuando ya hay suficiente buffer para reproducir sin cortes
+    backgroundMusic.addEventListener('canplaythrough', () => {
+        musicReady = true;
+        console.log('Música lista para reproducir sin cortes');
+    }, { once: true });
+
+    // En algunos móviles hay que "forzar" la carga manualmente
+    backgroundMusic.load();
 }
 
-// Nueva función: reproduce música en la primera interacción del usuario
 function startMusicOnFirstInteraction() {
     if (!isMusicPlaying && backgroundMusic) {
-        backgroundMusic.play().then(() => {
-            isMusicPlaying = true;
-            const playBtn = document.getElementById('playBtn');
-            const audioInfo = document.getElementById('audio-info');
-            playBtn.innerHTML = '🔇';
-            playBtn.title = 'Pausar música';
-            audioInfo.textContent = '🎵 Reproduciendo...';
-            audioInfo.style.background = 'rgba(76, 175, 80, 0.8)';
-        }).catch(error => {
-            console.log('Error al reproducir música:', error);
-        });
+        if (!musicReady) {
+            // Si aún no cargó del todo, esperamos al evento y luego reproducimos
+            backgroundMusic.addEventListener('canplaythrough', () => {
+                playMusic();
+            }, { once: true });
+        } else {
+            playMusic();
+        }
     }
+}
+
+function playMusic() {
+    backgroundMusic.play().then(() => {
+        isMusicPlaying = true;
+        const playBtn = document.getElementById('playBtn');
+        const audioInfo = document.getElementById('audio-info');
+        playBtn.innerHTML = '🔇';
+        playBtn.title = 'Pausar música';
+        audioInfo.textContent = '🎵 Reproduciendo...';
+        audioInfo.style.background = 'rgba(76, 175, 80, 0.8)';
+    }).catch(error => {
+        console.log('Error al reproducir música:', error);
+    });
 }
         // Función para alternar la música
         function toggleMusic() {
