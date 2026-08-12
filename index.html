@@ -7,6 +7,15 @@
    <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div id="loading-screen">
+    <div class="loading-content">
+        <div class="loading-heart">💖</div>
+        <p class="loading-text">Cargando...</p>
+        <div class="loading-bar-container">
+            <div class="loading-bar" id="loading-bar"></div>
+        </div>
+    </div>
+</div>
     <canvas id="background-canvas"></canvas>
 
     <!-- Controles de audio -->
@@ -60,31 +69,48 @@ function initAudio() {
     backgroundMusic.src = 'agua.mp3';
     backgroundMusic.loop = true;
     backgroundMusic.volume = 0.4;
-    backgroundMusic.preload = 'auto'; // fuerza precarga
+    backgroundMusic.preload = 'auto';
 
-    // Cuando ya hay suficiente buffer para reproducir sin cortes
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingBar = document.getElementById('loading-bar');
+    const loadingText = document.querySelector('.loading-text');
+
+    // Actualiza la barra según el progreso de descarga
+    backgroundMusic.addEventListener('progress', () => {
+        if (backgroundMusic.buffered.length > 0 && backgroundMusic.duration) {
+            const loaded = backgroundMusic.buffered.end(0);
+            const percent = Math.min((loaded / backgroundMusic.duration) * 100, 100);
+            loadingBar.style.width = percent + '%';
+        }
+    });
+
+    // Cuando ya se puede reproducir completo sin cortes, ocultamos la pantalla
     backgroundMusic.addEventListener('canplaythrough', () => {
-        musicReady = true;
-        console.log('Música lista para reproducir sin cortes');
+        loadingBar.style.width = '100%';
+        loadingText.textContent = '¡Listo! 💕';
+        setTimeout(() => {
+            loadingScreen.classList.add('hidden');
+        }, 400);
     }, { once: true });
 
-    // En algunos móviles hay que "forzar" la carga manualmente
+    // Por si el archivo falla o tarda demasiado, no dejar al usuario atascado
+    backgroundMusic.addEventListener('error', () => {
+        loadingText.textContent = 'No se pudo cargar el audio 😢';
+        setTimeout(() => {
+            loadingScreen.classList.add('hidden');
+        }, 1500);
+    });
+
+    // Failsafe: si por algún motivo canplaythrough nunca se dispara (algunos móviles),
+    // ocultamos la pantalla después de un tiempo máximo de espera
+    setTimeout(() => {
+        if (!loadingScreen.classList.contains('hidden')) {
+            loadingScreen.classList.add('hidden');
+        }
+    }, 8000);
+
     backgroundMusic.load();
 }
-
-function startMusicOnFirstInteraction() {
-    if (!isMusicPlaying && backgroundMusic) {
-        if (!musicReady) {
-            // Si aún no cargó del todo, esperamos al evento y luego reproducimos
-            backgroundMusic.addEventListener('canplaythrough', () => {
-                playMusic();
-            }, { once: true });
-        } else {
-            playMusic();
-        }
-    }
-}
-
 function playMusic() {
     backgroundMusic.play().then(() => {
         isMusicPlaying = true;
@@ -97,6 +123,11 @@ function playMusic() {
     }).catch(error => {
         console.log('Error al reproducir música:', error);
     });
+}
+function startMusicOnFirstInteraction() {
+    if (!isMusicPlaying && backgroundMusic) {
+        playMusic();
+    }
 }
         // Función para alternar la música
         function toggleMusic() {
@@ -473,11 +504,10 @@ function playMusic() {
         document.head.appendChild(style);
 
         // Inicializar cuando la página cargue
-        window.addEventListener('load', () => {
+    window.addEventListener('load', () => {
     initThreeJS();
     initAudio();
-    
-    // Reproducir música apenas el usuario toque/haga click en cualquier parte
+
     document.addEventListener('click', startMusicOnFirstInteraction, { once: true });
     document.addEventListener('touchstart', startMusicOnFirstInteraction, { once: true });
 });
